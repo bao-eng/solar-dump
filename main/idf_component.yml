@@ -1,0 +1,9 @@
+## Managed component dependencies (fetched by the IDF component manager during
+## the first build into managed_components/).
+dependencies:
+  idf:
+    version: ">=5.3"
+  ## Official RMT-based 1-Wire bus driver; temperature.c implements the DS18B20
+  ## ROM/scratchpad commands on top of it.
+  espressif/onewire_bus:
+    version: "^1.0.2"

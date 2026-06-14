@@ -1,0 +1,24 @@
+# ESP-IDF build output
+/build/
+sdkconfig
+sdkconfig.old
+
+# clang-tidy lint output (pixi run lint / lint-report)
+/build.clang/
+warnings.txt
+/html_report/
+
+# ESP-IDF SDK + managed components (fetched by `pixi run init` / first build)
+/esp-idf/
+/managed_components/
+dependencies.lock
+
+# pixi environment
+/.pixi/
+
+# Editor / OS
+.vscode/
+.cache/                 # clangd index cache
+/compile_commands.json  # if symlinked from build/ for clangd
+*.swp
+.DS_Store

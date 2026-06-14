@@ -1,0 +1,43 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "victron_ble.c"
+        "victron_settings.c"
+        "heater.c"
+        "heat_ctrl.c"
+        "status_led.c"
+        "heat_settings.c"
+        "temperature.c"
+        "rtc.c"
+        "analog.c"
+        "sdcard.c"
+        "logger.c"
+        "console.c"
+        "wifi.c"
+        "webserver.c"
+        "dashboard_html.c"
+        "ota.c"
+    INCLUDE_DIRS "."
+    REQUIRES
+        nvs_flash
+        bt
+        esp_wifi
+        esp_netif
+        esp_event
+        esp_http_server
+        app_update
+        esp_adc
+        esp_timer
+        esp_driver_ledc
+        esp_driver_gpio
+        esp_driver_i2c
+        esp_driver_spi
+        esp_driver_sdspi
+        fatfs
+        sdmmc
+        console
+        vfs
+        mbedtls
+        json
+        onewire_bus
+)

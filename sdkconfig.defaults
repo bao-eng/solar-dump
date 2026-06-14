@@ -1,0 +1,36 @@
+# --- Target ---------------------------------------------------------------
+CONFIG_IDF_TARGET="esp32s3"
+
+# --- Flash / partitions ---------------------------------------------------
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="16MB"
+
+# --- Console over the native USB Serial/JTAG controller -------------------
+# The Arduino Nano ESP32 exposes the ESP32-S3 USB-Serial-JTAG on the USB-C port.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# --- Bluetooth: NimBLE host -----------------------------------------------
+# We only use the observer (passive scan) for Victron Instant Readout, but the
+# NimBLE roles are left at their defaults: disabling CENTRAL/PERIPHERAL/
+# BROADCASTER trips an upstream conditional-compilation bug in ble_gap.c. The
+# extra footprint is negligible for a mains-powered controller.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+# We never connect out; one slot is plenty and keeps RAM down.
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+
+# --- WiFi coexistence with BLE (single radio) -----------------------------
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
+
+# --- FATFS / SD: long filenames for YYYY-MM-DD.csv ------------------------
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_MAX_LFN=255
+
+# --- HTTP server: allow enough handlers/uri length for the API ------------
+CONFIG_HTTPD_MAX_URI_LEN=256
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+
+# --- Main task stack (web + SD + JSON formatting) -------------------------
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144

@@ -1,0 +1,70 @@
+[workspace]
+name = "solar-dump"
+version = "0.1.0"
+description = "Solar surplus immersion-heater controller firmware (ESP-IDF / Arduino Nano ESP32 / ESP32-S3)"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+# ESP-IDF itself is not packaged in conda-forge; it is cloned and bootstrapped
+# by the `init` task below (downloads the Xtensa esp32s3 toolchain via the
+# Espressif installer into ./esp-idf/.). conda-forge supplies the host tools
+# ESP-IDF needs (cmake, ninja, git, python) so the build is reproducible.
+[dependencies]
+python = ">=3.11,<3.13"
+git = "*"
+cmake = ">=3.24"
+ninja = "*"
+ccache = "*"
+wget = "*"
+
+[pypi-dependencies]
+pyserial = "*"
+# Espressif's version-pinned astyle wrapper, for ESP-IDF-style formatting.
+astyle_py = "*"
+
+[activation]
+# IDF_PATH is consumed by export.sh in every task. PORT can be overridden:
+#   PORT=/dev/ttyACM1 pixi run flash
+env = { IDF_PATH = "esp-idf", IDF_TARGET = "esp32s3" }
+
+[tasks]
+# --- First-time setup (idempotent) ---------------------------------------
+# Clones a pinned ESP-IDF release and installs the esp32s3 toolchain. Re-running
+# is safe; it skips the clone if esp-idf already exists.
+init = { cmd = "bash -c 'set -e; if [ ! -d esp-idf/.git ]; then git clone -b v5.3.2 --depth 1 --recursive https://github.com/espressif/esp-idf.git esp-idf; fi; cd esp-idf && ./install.sh esp32s3'" }
+
+# --- Build / flash / monitor (source export.sh, then idf.py) --------------
+build    = { cmd = "bash -c '. esp-idf/export.sh >/dev/null && idf.py set-target esp32s3 build'" }
+# Hold the B1 pad to GND while this runs: the Nano ESP32's native USB has no
+# DTR/RTS reset lines, so grounding B1 (GPIO0) forces ROM download mode where
+# esptool resets over USB-JTAG. Release B1 afterwards to boot.
+flash    = { cmd = "bash -c '. esp-idf/export.sh >/dev/null && idf.py -p \"${PORT:-/dev/ttyACM0}\" flash'" }
+monitor  = { cmd = "bash -c '. esp-idf/export.sh >/dev/null && idf.py -p \"${PORT:-/dev/ttyACM0}\" monitor'" }
+flash-monitor = { cmd = "bash -c '. esp-idf/export.sh >/dev/null && idf.py -p \"${PORT:-/dev/ttyACM0}\" flash monitor'" }
+menuconfig = { cmd = "bash -c '. esp-idf/export.sh >/dev/null && idf.py menuconfig'" }
+clean    = { cmd = "bash -c '. esp-idf/export.sh >/dev/null && idf.py fullclean'" }
+size     = { cmd = "bash -c '. esp-idf/export.sh >/dev/null && idf.py size'" }
+
+# Path to the OTA artifact, for copy/paste into the web UI firmware uploader.
+ota-image = "echo build/solar-dump.bin"
+
+# --- Lint / format --------------------------------------------------------
+# One-time: install the pyclang `idf.py clang-check` extension + codereport
+# (HTML report) into the ESP-IDF python env, plus Espressif's clang (vanilla
+# clang can't target xtensa, so clang-tidy must be esp-clang).
+lint-setup = { cmd = "bash -c '. esp-idf/export.sh >/dev/null && pip install -q pyclang codereport && python \"$IDF_PATH/tools/idf_tools.py\" install esp-clang'" }
+
+# Official ESP-IDF clang-tidy flow. Uses a dedicated clang build dir (build.clang)
+# configured with IDF_TOOLCHAIN=clang, per the ESP-IDF docs example
+# (`idf.py -B build.clang -D IDF_TOOLCHAIN=clang`). A separate dir is required:
+# CMake refuses to switch an existing build/'s toolchain, so the GCC build/ and
+# the clang lint build can't share one directory. Default checks -> warnings.txt.
+# Run `pixi run lint-setup` once first. --exclude-paths drops the in-tree
+# ESP-IDF/managed_components, which sit under the project dir here.
+lint = { cmd = "bash -c '. esp-idf/export.sh >/dev/null && IDF_TOOLCHAIN=clang idf.py -B build.clang clang-check --run-clang-tidy-py run-clang-tidy --exclude-paths \"$PWD/esp-idf\" --exclude-paths \"$PWD/managed_components\"'" }
+# Render warnings.txt as a browsable HTML report in html_report/.
+lint-report = { cmd = "bash -c '. esp-idf/export.sh >/dev/null && IDF_TOOLCHAIN=clang idf.py -B build.clang clang-html-report'" }
+
+# Auto-format the app sources, reusing ESP-IDF's exact astyle style
+# (esp-idf/tools/format.sh + tools/ci/astyle-rules.yml).
+format = { cmd = "bash -c 'astyle_py --astyle-version=3.4.7 --style=otbs --attach-namespaces --attach-classes --indent=spaces=4 --convert-tabs --align-reference=name --keep-one-line-statements --pad-header --pad-oper --unpad-paren --max-continuation-indent=120 main/*.c main/*.h'" }
